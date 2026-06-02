@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yazar - Eser Eşleştirme</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f6; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        .container { 
+            background-color: white; 
+            padding: 40px; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            text-align: center; 
+            max-width: 500px; 
+            width: 90%; 
+        }
+        h1 { 
+            font-size: 18px; 
+            color: #6c757d; 
+            margin-bottom: 20px; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #question { 
+            font-size: 28px; 
+            font-weight: bold; 
+            color: #2c3e50; 
+            margin-bottom: 30px; 
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn { 
+            display: block; 
+            width: 100%; 
+            padding: 15px; 
+            margin: 12px 0; 
+            font-size: 18px; 
+            font-weight: 500;
+            color: #333; 
+            background-color: #f8f9fa; 
+            border: 2px solid #e9ecef; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.2s ease-in-out; 
+        }
+        .btn:hover:not(:disabled) { 
+            background-color: #e2e6ea; 
+            border-color: #dae0e5;
+        }
+        .btn.correct { 
+            background-color: #28a745 !important; 
+            color: white !important; 
+            border-color: #28a745 !important; 
+        }
+        .btn.wrong { 
+            background-color: #dc3545 !important; 
+            color: white !important; 
+            border-color: #dc3545 !important; 
+        }
+        .btn:disabled { 
+            cursor: default; 
+            opacity: 0.8;
+        }
+        #result { 
+            margin-top: 20px; 
+            font-size: 22px; 
+            font-weight: bold; 
+            color: #28a745; 
+            display: none; 
+        }
+        .progress {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bu Eser Kimin?</h1>
+        <div id="question">Soru Yükleniyor...</div>
+        <div id="options"></div>
+        <div id="result">Tebrikler! Bütün eserleri doğru bildin.</div>
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <script>
+        // Yazarların sabit listesi (Şıklar için)
+        const authors = ["Cevat Fehmi Başkut", "Necip Fazıl Kısakürek", "Orhan Asena"];
+        
+        // Eserler ve doğru cevapları
+        const data = [
+            { work: "Paydos", author: "Cevat Fehmi Başkut" },
+            { work: "Soygun", author: "Cevat Fehmi Başkut" },
+            { work: "Küçük Şehir", author: "Cevat Fehmi Başkut" },
+            { work: "Buzlar Çözünmeden", author: "Cevat Fehmi Başkut" },
+            { work: "Ayarsızlar", author: "Cevat Fehmi Başkut" },
+            { work: "Hacı Kaptan", author: "Cevat Fehmi Başkut" },
+            { work: "Koca Bebek", author: "Cevat Fehmi Başkut" },
+            
+            { work: "Bir Adam Yaratmak", author: "Necip Fazıl Kısakürek" },
+            { work: "Reis Bey", author: "Necip Fazıl Kısakürek" },
+            { work: "Künye", author: "Necip Fazıl Kısakürek" },
+            { work: "Sabır Taşı", author: "Necip Fazıl Kısakürek" },
+            { work: "Tohum", author: "Necip Fazıl Kısakürek" },
+            
+            { work: "Korku", author: "Orhan Asena" },
+            { work: "Tanrılar ve İnsanlar", author: "Orhan Asena" },
+            { work: "Hürrem Sultan", author: "Orhan Asena" },
+            { work: "Fadik Kız", author: "Orhan Asena" },
+            { work: "Simavnalı Şeyh Bedrettin", author: "Orhan Asena" },
+            { work: "Atçalı Kel Mehmet", author: "Orhan Asena" },
+            { work: "Toprak ve Tohum", author: "Orhan Asena" },
+            { work: "Şili'de Av", author: "Orhan Asena" },
+            { work: "Ya Devlet Başa Ya Kuzgun Leşe", author: "Orhan Asena" }
+        ];
+
+        // Diziyi rastgele karıştırma fonksiyonu
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Oyunu başlatmadan önce soruları karıştır
+        shuffle(data);
+        
+        let currentIndex = 0;
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const resultEl = document.getElementById('result');
+        const progressEl = document.getElementById('progress');
+
+        function loadQuestion() {
+            // Eğer sorular bittiyse sonuç ekranını göster
+            if (currentIndex >= data.length) {
+                document.querySelector('h1').style.display = 'none';
+                questionEl.style.display = 'none';
+                optionsEl.style.display = 'none';
+                progressEl.style.display = 'none';
+                resultEl.style.display = 'block';
+                return;
+            }
+
+            const currentItem = data[currentIndex];
+            questionEl.textContent = currentItem.work;
+            progressEl.textContent = `Soru: ${currentIndex + 1} / ${data.length}`;
+            optionsEl.innerHTML = '';
+
+            // Şıkları da kendi içinde karıştır ki hep aynı sırada çıkmasın
+            let shuffledAuthors = [...authors];
+            shuffle(shuffledAuthors);
+
+            shuffledAuthors.forEach(author => {
+                const btn = document.createElement('button');
+                btn.textContent = author;
+                btn.classList.add('btn');
+                
+                // Tıklanma olayı
+                btn.onclick = () => checkAnswer(author, currentItem.author, btn);
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct, btn) {
+            if (selected === correct) {
+                // Doğru cevap
+                btn.classList.add('correct');
+                
+                // Doğru bilince diğer butonlara basılmasını engelle
+                const allBtns = document.querySelectorAll('.btn');
+                allBtns.forEach(b => b.disabled = true);
+                
+                // 1 saniye bekle ve diğer soruya geç
+                setTimeout(() => {
+                    currentIndex++;
+                    loadQuestion();
+                }, 1000);
+            } else {
+                // Yanlış cevap
+                btn.classList.add('wrong');
+                // Sadece yanlış tıklanan butonu pasif yap ki diğerlerini deneyebilsin
+                btn.disabled = true; 
+            }
+        }
+
+        // İlk soruyu yükle
+        loadQuestion();
+    </script>
+</body>
+</html>
